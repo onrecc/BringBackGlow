@@ -2,6 +2,8 @@
 
 A menu bar control for the illuminated lid logo on the PROLED MacBook Pro.
 
+Website: https://bbg.saarikko.dev
+
 Out of the box the logo's brightness is tied to the display: turn the screen down and the logo dims with it. BringBackGlow separates the two. Pick a level for the logo, or turn it off, and the display stays exactly where you left it.
 
 - **Auto**: the stock behaviour. The logo follows display brightness and room light.

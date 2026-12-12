@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BringBackGlow: control the MacBook Pro lid logo light</title>
+<meta name="description" content="A free, open source menu bar app that sets the brightness of the MacBook Pro's lit lid logo independently of the display, or makes it breathe, flicker and pulse with your music.">
+<meta property="og:title" content="BringBackGlow">
+<meta property="og:description" content="Set the MacBook Pro's lid logo light independently of the display. Or make it breathe, flicker and pulse with your music.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bbg.saarikko.dev/">
+<meta property="og:image" content="https://bbg.saarikko.dev/icon.png">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<script>
+  // Dark first. Only switch if the visitor chose light on an earlier visit.
+  try { if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/space-grotesk@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist-mono@5/index.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-pill">
+    <a class="brand" href="#top" aria-label="BringBackGlow home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>BringBackGlow</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#modes">Modes</a>
+      <a href="#install">Install</a>
+    </nav>
+    <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch between dark and light theme">
+      <svg class="i-moon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+    <a class="btn btn-small" href="https://github.com/onrecc/BringBackGlow">GitHub</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero wrap">
+    <div class="rule-row">
+      <span><i class="led" aria-hidden="true"></i>Menu bar app for the MacBook Pro</span>
+      <span>Open source / MIT</span>
+    </div>
+
+    <h1>The lid logo<br><span class="glow-text">glows again.</span></h1>
+
+    <div class="hero-foot">
+      <div class="hero-copy">
+        <p class="hero-claim">Now you decide how.</p>
+        <p class="lede">Out of the box, the lit logo follows your screen: dim the display and the logo dims with it. BringBackGlow separates the two. Hold the logo at any level, turn it off, or let it breathe, flicker and pulse with your music.</p>
+        <div class="cta">
+          <a class="btn" href="https://github.com/onrecc/BringBackGlow">Get it on GitHub</a>
+          <a class="arrow-link" href="#install">Install <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <figure class="shot">
+        <img src="panel.png" width="320" height="260" alt="The BringBackGlow panel: a row of modes (Auto, Custom, Effect, Off), a row of effects (Breathe, Heartbeat, Candle, Music), a brightness slider and an Open at login checkbox.">
+        <figcaption>The whole app</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section wrap duo">
+    <div id="modes">
+      <div class="rule-row"><span>01 / What it does</span><span>Display untouched</span></div>
+      <h2>Four modes.<br><span class="dim">One slider.</span></h2>
+      <dl class="rows">
+        <div><dt>Auto</dt><dd>As shipped. The logo follows the display.</dd></div>
+        <div><dt>Custom</dt><dd>Pick a level and it stays there, from a faint 12.5 nits up to 1,000.</dd></div>
+        <div><dt>Breathe</dt><dd>A slow fade in and out, like the old sleep light.</dd></div>
+        <div><dt>Heartbeat</dt><dd>A double pulse, then a rest.</dd></div>
+        <div><dt>Candle</dt><dd>A gentle, uneven flicker.</dd></div>
+        <div><dt>Music</dt><dd>Pulses with whatever your Mac is playing.</dd></div>
+        <div><dt>Off</dt><dd>A dark lid, for cinemas and red-eye flights.</dd></div>
+      </dl>
+    </div>
+
+    <div id="install">
+      <div class="rule-row"><span>02 / Install</span><span>Three commands</span></div>
+      <h2>Build it<br><span class="dim">in a minute.</span></h2>
+      <ol class="steps">
+        <li>
+          <span class="step-label">Get the code</span>
+          <div class="code"><code>git clone https://github.com/onrecc/BringBackGlow.git &amp;&amp; cd BringBackGlow</code><button type="button" class="copy" data-copy="git clone https://github.com/onrecc/BringBackGlow.git && cd BringBackGlow">Copy</button></div>
+        </li>
+        <li>
+          <span class="step-label">Build the app</span>
+          <div class="code"><code>./build.sh</code><button type="button" class="copy" data-copy="./build.sh">Copy</button></div>
+        </li>
+        <li>
+          <span class="step-label">Open it</span>
+          <div class="code"><code>open build/BringBackGlow.app</code><button type="button" class="copy" data-copy="open build/BringBackGlow.app">Copy</button></div>
+        </li>
+      </ol>
+      <p class="note">There's no packaged download yet. You need Apple's command line developer tools; macOS offers to install them the first time you run <code>git</code>.</p>
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <div class="rule-row"><span>03 / Worth knowing</span><span>Three limits</span></div>
+    <div class="columns">
+      <div>
+        <h3>No strobe</h3>
+        <p>macOS limits how fast the logo may change, so effects swell and fade. They don't flash.</p>
+      </div>
+      <div>
+        <h3>Only while it runs</h3>
+        <p>Quit the app and the logo goes back to how it shipped. Turn on "Open at login" to keep it.</p>
+      </div>
+      <div>
+        <h3>Unofficial</h3>
+        <p>It uses interfaces Apple doesn't document. Built and tested on one machine: a MacBook Pro (model Mac17,13) on macOS 27.2.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer wrap">
+  <div class="rule-row footer-row">
+    <span>Free and open source under the MIT license. Not affiliated with or endorsed by Apple. MacBook Pro and macOS are trademarks of Apple Inc.</span>
+    <span class="footer-links">
+      <a href="https://github.com/onrecc/BringBackGlow">Source</a>
+      <a href="https://github.com/onrecc/BringBackGlow#how-it-works">How it works</a>
+      <a href="https://github.com/onrecc/BringBackGlow/issues">Report a problem</a>
+    </span>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>
