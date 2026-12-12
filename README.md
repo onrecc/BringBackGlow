@@ -6,6 +6,11 @@ Out of the box the logo's brightness is tied to the display: turn the screen dow
 
 - **Auto**: the stock behaviour. The logo follows display brightness and room light.
 - **Custom**: the logo holds the level you set with the slider.
+- **Effect**: the logo animates. The slider sets the brightest point.
+  - **Breathe**: slow fade in and out, like the old sleep light.
+  - **Heartbeat**: a double pulse.
+  - **Candle**: gentle, uneven flicker.
+  - **Music**: pulses with whatever the Mac is playing, weighted toward the bass. Works with headphones and with the speakers muted.
 - **Off**: the logo stays dark.
 
 In every mode the logo still goes dark when the display sleeps or the lid closes. Quitting BringBackGlow hands the logo back to the system.
@@ -59,6 +64,12 @@ These are readable and writable through `BrightnessSystemClient` in the private 
 
 One wrinkle: the daemon only recalculates the logo when it receives a display-brightness update. After changing the tables, BringBackGlow writes the display's current brightness value back to it unchanged, which triggers the recalculation without altering the screen. If the display is already mid-ramp, BringBackGlow leaves it alone and lets the ramp do the job.
 
+### Effects
+
+Effects re-send a level about 20 times a second. macOS limits how fast the logo is allowed to change: brightening, it can at most double roughly every 0.19 s, and dimming it halves roughly every 0.14 s, no matter how far away the target is. So the quick effects don't try for strobe-like flashes. Heartbeat and Music keep a raised floor (a fifth and a quarter of the peak) and hold each peak long enough for the LED to get there.
+
+Music uses a Core Audio system tap (macOS 14.2 or later) to read the output level. macOS asks once for permission to capture system audio; nothing is recorded or stored, only a running loudness figure is kept. Until permission is given the logo just rests at its floor.
+
 `tools/lectl.m` is the small probe used to find all this. It reads and writes any `corebrightnessd` property:
 
 ```bash
@@ -73,5 +84,7 @@ build/lectl get LEPWMState LEPWMBrightnessNitsMapping
 
 - This relies on private, undocumented interfaces. A macOS update can rename or remove them, and the app would then report that there is nothing to control.
 - `corebrightnessd` forgets custom tables when it restarts, so the setting only holds while BringBackGlow is running. Turn on "Open at login" to keep it across reboots. Until BringBackGlow starts at login, the logo behaves as stock.
+- While an effect runs, the display's current brightness value is re-written to it (unchanged) up to 20 times a second, and the app wakes that often too. It is light work, but it is not free on battery.
+- In a dark room macOS may hold the logo to roughly 180 nits until the light sensor next reports a change, even if you asked for more.
 - The slider's range is the one Apple's own tables use, 12.5 to 1000 nits. On power the system applies a small boost on top, so the readout in the panel can be about 10% above the level you picked.
 - Not affiliated with or endorsed by Apple.

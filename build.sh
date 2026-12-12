@@ -16,7 +16,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 swiftc -O -swift-version 5 -parse-as-library \
-    -target arm64-apple-macos14.0 \
+    -target arm64-apple-macos14.2 \
     Sources/*.swift \
     -o "$APP/Contents/MacOS/$APP_NAME"
 
@@ -37,9 +37,10 @@ cat > "$APP/Contents/Info.plist" <<EOF
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
     <key>CFBundleVersion</key><string>$VERSION</string>
-    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSMinimumSystemVersion</key><string>14.2</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
+    <key>NSAudioCaptureUsageDescription</key><string>$APP_NAME listens to what your Mac is playing so the lid logo can pulse with the music. Nothing is recorded or stored.</string>
 </dict>
 </plist>
 EOF

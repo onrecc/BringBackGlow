@@ -177,6 +177,48 @@ final class LogoLight: @unchecked Sendable {
         }
     }
 
+    // MARK: - Effects (many small updates a second)
+
+    private var lastBrightness: Float?
+    private var refreshOwed = false
+
+    /// Call once before a run of `pulse` calls.
+    func beginEffect() {
+        openRestrictions()
+    }
+
+    /// Like `applyFixed`, minus everything that is too slow to do 20 times a second.
+    func pulse(nits: Double) {
+        let n = min(max(nits, Self.minNits), Self.maxNits)
+        set(Key.mapping, [[0, 0], [0.1, n], [Self.inf, n]])
+        refreshOwed = true
+        quickRefresh()
+    }
+
+    /// Delivers a refresh that `pulse` had to skip because the display was moving.
+    func keepAlive() {
+        if refreshOwed { quickRefresh() }
+    }
+
+    /// Same idea as `refresh`, but compares against the previous call's reading
+    /// instead of sleeping, so it costs a couple of milliseconds.
+    private func quickRefresh() {
+        guard let getBrightness, let setBrightness, let display = Self.builtInDisplay() else { return }
+        var b: Float = -1
+        guard getBrightness(display, &b) == 0, b >= 0 else { return }
+        if let last = lastBrightness, abs(last - b) < 0.0005 {
+            _ = setBrightness(display, b)
+            refreshOwed = false
+        }
+        lastBrightness = b
+    }
+
+    /// True while the built-in display is off (sleep, lid closed).
+    var displayAsleep: Bool {
+        guard let display = Self.builtInDisplay() else { return true }
+        return CGDisplayIsAsleep(display) != 0
+    }
+
     private static func builtInDisplay() -> CGDirectDisplayID? {
         var count: UInt32 = 0
         var ids = [CGDirectDisplayID](repeating: 0, count: 16)

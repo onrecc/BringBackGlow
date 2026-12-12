@@ -5,12 +5,14 @@ import SwiftUI
 enum Mode: String {
     case automatic  // logo follows the display, as shipped
     case custom     // logo held at a fixed level
+    case effect     // logo animated (see Effects.swift)
     case off
 }
 
 @MainActor
 final class Model: ObservableObject {
     @Published private(set) var mode: Mode
+    @Published private(set) var effect: Effect
     @Published private(set) var level: Double  // 0...1, perceptual
     @Published private(set) var supported = true
     @Published private(set) var liveNits: Double?
@@ -27,14 +29,22 @@ final class Model: ObservableObject {
         }
     }
 
-    private let light = LogoLight()
-    private let queue = DispatchQueue(label: "logo-light", qos: .userInitiated)
+    private let light: LogoLight
+    private let queue: DispatchQueue
+    private let runner: EffectRunner
     private var pending: DispatchWorkItem?
     private var timer: Timer?
     private let defaults = UserDefaults.standard
 
     init() {
+        let light = LogoLight()
+        let queue = DispatchQueue(label: "logo-light", qos: .userInitiated)
+        self.light = light
+        self.queue = queue
+        runner = EffectRunner(light: light, queue: queue)
+
         mode = Mode(rawValue: defaults.string(forKey: "mode") ?? "") ?? .automatic
+        effect = Effect(rawValue: defaults.string(forKey: "effect") ?? "") ?? .breathe
         level = defaults.object(forKey: "level") as? Double ?? 0.6
         openAtLogin = SMAppService.mainApp.status == .enabled
 
@@ -70,10 +80,18 @@ final class Model: ObservableObject {
         apply()
     }
 
+    func setEffect(_ new: Effect) {
+        guard new != effect else { return }
+        effect = new
+        defaults.set(new.rawValue, forKey: "effect")
+        if mode == .effect { apply() }
+    }
+
+    /// The slider: the held level in Custom, the brightest point of an effect.
     func setLevel(_ new: Double) {
         level = new
         defaults.set(new, forKey: "level")
-        if mode != .custom {
+        if mode != .custom && mode != .effect {
             mode = .custom
             defaults.set(Mode.custom.rawValue, forKey: "mode")
         }
@@ -84,12 +102,19 @@ final class Model: ObservableObject {
     private func apply() {
         guard supported else { return }
         pending?.cancel()
-        let mode = mode, nits = Self.nits(for: level), light = light
+        let mode = mode, effect = effect, nits = Self.nits(for: level)
+        let light = light, runner = runner
         let work = DispatchWorkItem { [weak self] in
+            if mode == .effect {
+                runner.run(effect, peakNits: nits)
+                return
+            }
+            runner.stop()
             switch mode {
             case .automatic: light.applyAutomatic()
             case .custom: light.applyFixed(nits: nits)
             case .off: light.applyOff()
+            case .effect: break
             }
             Thread.sleep(forTimeInterval: 0.8)  // let the daemon's ramp land
             let live = light.currentNits
@@ -100,7 +125,8 @@ final class Model: ObservableObject {
     }
 
     private func reapplyIfLost() {
-        guard supported, mode != .automatic else { refreshLive(); return }
+        // Effects re-send their state continuously; nothing to check.
+        guard supported, mode == .custom || mode == .off else { refreshLive(); return }
         let fixed = mode == .custom ? Self.nits(for: level) : nil
         let light = light
         queue.async { [weak self] in
@@ -122,7 +148,12 @@ final class Model: ObservableObject {
     /// Hand the logo back to the system before exiting.
     func restoreAndQuit() {
         pending?.cancel()
-        if supported { queue.sync { light.applyAutomatic() } }
+        if supported {
+            queue.sync {
+                runner.stop()
+                light.applyAutomatic()
+            }
+        }
         NSApp.terminate(nil)
     }
 
@@ -130,6 +161,7 @@ final class Model: ObservableObject {
         switch mode {
         case .automatic: "lightbulb"
         case .custom: "lightbulb.fill"
+        case .effect: "sparkles"
         case .off: "lightbulb.slash"
         }
     }
@@ -150,17 +182,26 @@ struct Panel: View {
                 Picker("Mode", selection: Binding(get: { model.mode }, set: { model.setMode($0) })) {
                     Text("Auto").tag(Mode.automatic)
                     Text("Custom").tag(Mode.custom)
+                    Text("Effect").tag(Mode.effect)
                     Text("Off").tag(Mode.off)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
+
+                if model.mode == .effect {
+                    Picker("Effect", selection: Binding(get: { model.effect }, set: { model.setEffect($0) })) {
+                        ForEach(Effect.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                }
 
                 HStack(spacing: 8) {
                     Image(systemName: "light.min")
                     Slider(value: Binding(get: { model.level }, set: { model.setLevel($0) }), in: 0...1)
                     Image(systemName: "light.max")
                 }
-                .foregroundStyle(model.mode == .custom ? .primary : .secondary)
+                .foregroundStyle(model.mode == .custom || model.mode == .effect ? .primary : .secondary)
 
                 Text(hint).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -178,12 +219,14 @@ struct Panel: View {
                 .keyboardShortcut("q")
         }
         .padding(14)
-        .frame(width: 270)
+        .frame(width: 320)
         .onAppear { model.refreshLive() }
     }
 
     private var status: String {
-        guard model.supported, let n = model.liveNits else { return "" }
+        guard model.supported else { return "" }
+        if model.mode == .effect { return "up to \(Int(Model.nits(for: model.level).rounded())) nits" }
+        guard let n = model.liveNits else { return "" }
         return n < 0.5 ? "off" : "\(Int(n.rounded())) nits"
     }
 
@@ -191,6 +234,7 @@ struct Panel: View {
         switch model.mode {
         case .automatic: "Follows display brightness and room light."
         case .custom: "Stays at this level. Display brightness is unaffected."
+        case .effect: model.effect.hint + " The slider sets the brightest point."
         case .off: "Logo stays dark. Display brightness is unaffected."
         }
     }
